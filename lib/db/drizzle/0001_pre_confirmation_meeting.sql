@@ -1,0 +1,1 @@
+ALTER TABLE `employees` ADD `pre_confirmation_meeting_held` integer DEFAULT 0 NOT NULL;

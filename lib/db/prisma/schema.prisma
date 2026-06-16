@@ -1,0 +1,124 @@
+// Prisma schema for Azure SQL Database
+// Converted from Drizzle SQLite schemas in lib/db/src/schema/*.ts
+//
+// Notes:
+// - SQL Server does NOT support Prisma `enum` blocks; enums are modeled as
+//   String columns. CHECK constraints for allowed values are added in the
+//   companion migration SQL (see lib/db/prisma/migrations/).
+// - UUID primary keys use NEWID() on the server side to match SQL Server
+//   conventions (and avoid client/server clock drift on sortable IDs).
+// - Boolean -> BIT, timestamps -> DATETIME2, JSON -> NVARCHAR(MAX).
+// - probationStartDate / dueDate were `text` in SQLite. Kept as String here
+//   to minimize migration risk; consider switching to `DateTime @db.Date`
+//   in a follow-up once all call sites parse dates consistently.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlserver"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(dbgenerated("NEWID()")) @db.UniqueIdentifier
+  name         String   @db.NVarChar(255)
+  email        String   @unique @db.NVarChar(320)
+  passwordHash String   @map("password_hash") @db.NVarChar(255)
+  // Allowed: "hr_admin" | "supervisor" | "trainer" | "employee"
+  role         String   @db.NVarChar(32)
+  isDirector   Boolean  @default(false) @map("is_director") @db.Bit
+  createdAt    DateTime @default(now()) @map("created_at") @db.DateTime2
+
+  supervisedEmployees Employee[]      @relation("EmployeeSupervisor")
+  assignedTasks       MonthlyTask[]   @relation("TaskAssignee")
+  updatedTasks        MonthlyTask[]   @relation("TaskUpdatedBy")
+
+  @@map("users")
+}
+
+model Employee {
+  id                          String   @id @default(dbgenerated("NEWID()")) @db.UniqueIdentifier
+  empNumber                   String   @unique @map("emp_number") @db.NVarChar(64)
+  empName                     String   @map("emp_name") @db.NVarChar(255)
+  position                    String   @db.NVarChar(128)
+  department                  String   @db.NVarChar(128)
+  // Allowed: "JUNIOR MANAGEMENT" | "EXECUTIVE" | "FM AND STATION" | "SENIOR EXECUTIVE"
+  personalGrade               String?  @map("personal_grade") @db.NVarChar(32)
+  supervisorId                String?  @map("supervisor_id") @db.UniqueIdentifier
+  probationStartDate          String   @map("probation_start_date") @db.NVarChar(32)
+  // Allowed: "active" | "confirmed" | "extended" | "terminated"
+  status                      String   @default("active") @db.NVarChar(16)
+  preConfirmationMeetingHeld  Boolean  @default(false) @map("pre_confirmation_meeting_held") @db.Bit
+  confirmationMeetingHeld     Boolean  @default(false) @map("confirmation_meeting_held") @db.Bit
+  createdAt                   DateTime @default(now()) @map("created_at") @db.DateTime2
+
+  supervisor   User?           @relation("EmployeeSupervisor", fields: [supervisorId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  monthlyTasks MonthlyTask[]
+  emailLogs    EmailLog[]
+
+  @@index([supervisorId])
+  @@map("employees")
+}
+
+model MonthlyTask {
+  id              String    @id @default(dbgenerated("NEWID()")) @db.UniqueIdentifier
+  employeeId      String    @map("employee_id") @db.UniqueIdentifier
+  // CHECK: month_number BETWEEN 1 AND 6  (added via migration SQL)
+  monthNumber     Int       @map("month_number")
+  taskName        String    @map("task_name") @db.NVarChar(255)
+  description     String?   @db.NVarChar(Max)
+  dueDate         String    @map("due_date") @db.NVarChar(32)
+  // CHECK: marks IS NULL OR (marks BETWEEN 0 AND 100)  (added via migration SQL)
+  marks           Int?
+  // Allowed: "pending" | "submitted" | "overdue"
+  status          String    @default("pending") @db.NVarChar(16)
+  // Allowed: "supervisor" | "trainer"
+  assigneeRole    String    @default("supervisor") @map("assignee_role") @db.NVarChar(16)
+  assigneeUserId  String?   @map("assignee_user_id") @db.UniqueIdentifier
+  isScored        Boolean   @default(true) @map("is_scored") @db.Bit
+  completed       Boolean?  @db.Bit
+  submittedAt     DateTime? @map("submitted_at") @db.DateTime2
+  updatedBy       String?   @map("updated_by") @db.UniqueIdentifier
+  createdAt       DateTime  @default(now()) @map("created_at") @db.DateTime2
+
+  employee     Employee   @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  assignee     User?      @relation("TaskAssignee",  fields: [assigneeUserId], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  updater      User?      @relation("TaskUpdatedBy", fields: [updatedBy],      references: [id], onDelete: NoAction, onUpdate: NoAction)
+  emailLogs    EmailLog[]
+
+  @@index([employeeId])
+  @@index([assigneeUserId])
+  @@index([status, dueDate])
+  @@map("monthly_tasks")
+}
+
+model Setting {
+  id    Int    @id @default(autoincrement())
+  key   String @unique @db.NVarChar(128)
+  value String @db.NVarChar(Max)
+
+  @@map("settings")
+}
+
+model EmailLog {
+  id           String   @id @default(dbgenerated("NEWID()")) @db.UniqueIdentifier
+  employeeId   String?  @map("employee_id") @db.UniqueIdentifier
+  taskId       String?  @map("task_id") @db.UniqueIdentifier
+  // Allowed: "pre_deadline_reminder" | "overdue_escalation"
+  reminderType String   @map("reminder_type") @db.NVarChar(32)
+  sentAt       DateTime @default(now()) @map("sent_at") @db.DateTime2
+  // Prisma's `Json` type is not supported on SQL Server, so this stays as
+  // an NVARCHAR(MAX) column. Callers must JSON.parse on read and
+  // JSON.stringify on write (matches the original Drizzle `mode: "json"` pattern).
+  recipients   String?  @db.NVarChar(Max)
+
+  employee Employee?    @relation(fields: [employeeId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  task     MonthlyTask? @relation(fields: [taskId],     references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([employeeId])
+  @@index([taskId])
+  @@index([sentAt])
+  @@map("email_logs")
+}

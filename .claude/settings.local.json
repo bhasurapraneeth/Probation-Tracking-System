@@ -1,0 +1,19 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(pnpm --filter @workspace/db add -D prisma@latest)",
+      "Bash(pnpm install *)",
+      "Bash(npx prisma *)",
+      "PowerShell(pnpm *)",
+      "Bash(cat)",
+      "Bash(chmod +x /tmp/list_truly_unused.sh)",
+      "Bash(/tmp/list_truly_unused.sh)",
+      "Bash(chmod +x /tmp/check_transitive_dead.sh)",
+      "Bash(/tmp/check_transitive_dead.sh)",
+      "Bash(pnpm run *)",
+      "Bash(npx tsc *)",
+      "Bash(npm run *)",
+      "Bash(dir lib\\\\db\\\\src\\\\schema)"
+    ]
+  }
+}

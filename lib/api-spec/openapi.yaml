@@ -1,0 +1,1099 @@
+openapi: 3.1.0
+info:
+  title: Api
+  version: 0.1.0
+  description: Probation Period Training & Evaluation Tracking API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: auth
+    description: Authentication
+  - name: users
+    description: User management
+  - name: employees
+    description: Employee management
+  - name: tasks
+    description: Task management
+  - name: reports
+    description: Report generation
+  - name: settings
+    description: System settings
+  - name: task-deletion-requests
+    description: Supervisor-initiated task deletion requests, approved by HR
+
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login with email and password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoginResponse"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user profile
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /users:
+    get:
+      operationId: listUsers
+      tags: [users]
+      summary: List all users
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: List of users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+    post:
+      operationId: createUser
+      tags: [users]
+      summary: Create a new user
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateUserRequest"
+      responses:
+        "201":
+          description: User created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /users/{id}:
+    put:
+      operationId: updateUser
+      tags: [users]
+      summary: Update a user
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateUserRequest"
+      responses:
+        "200":
+          description: User updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+    delete:
+      operationId: deleteUser
+      tags: [users]
+      summary: Delete a user
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: User deleted
+
+  /employees:
+    get:
+      operationId: listEmployees
+      tags: [employees]
+      summary: List employees
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: department
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: supervisorId
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of employees
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Employee"
+    post:
+      operationId: createEmployee
+      tags: [employees]
+      summary: Create a new employee
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateEmployeeRequest"
+      responses:
+        "201":
+          description: Employee created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Employee"
+
+  /employees/{id}:
+    get:
+      operationId: getEmployee
+      tags: [employees]
+      summary: Get employee details with tasks
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Employee details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmployeeDetail"
+    put:
+      operationId: updateEmployee
+      tags: [employees]
+      summary: Update employee details or status
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateEmployeeRequest"
+      responses:
+        "200":
+          description: Employee updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Employee"
+    delete:
+      operationId: deleteEmployee
+      tags: [employees]
+      summary: Delete employee
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Employee deleted
+
+  /employees/{id}/audit:
+    get:
+      operationId: getEmployeeAudit
+      tags: [employees]
+      summary: Get the change history (audit trail) for an employee
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Change history, newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/EmployeeAuditEntry"
+
+  /employees/{id}/tasks:
+    get:
+      operationId: getEmployeeTasks
+      tags: [tasks]
+      summary: Get all tasks for an employee grouped by month
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Tasks grouped by month
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MonthlyTaskGroup"
+    post:
+      operationId: createTask
+      tags: [tasks]
+      summary: Add a task for an employee
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTaskRequest"
+      responses:
+        "201":
+          description: Task created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+
+  /tasks/{taskId}:
+    put:
+      operationId: updateTask
+      tags: [tasks]
+      summary: Update task details or marks
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateTaskRequest"
+      responses:
+        "200":
+          description: Task updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+    delete:
+      operationId: deleteTask
+      tags: [tasks]
+      summary: Delete a task
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Task deleted
+
+  /tasks/{taskId}/deletion-request:
+    post:
+      operationId: createTaskDeletionRequest
+      tags: [task-deletion-requests]
+      summary: Request deletion of a task (supervisor/trainer), pending HR approval
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTaskDeletionRequest"
+      responses:
+        "201":
+          description: Deletion request created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaskDeletionRequest"
+
+  /task-deletion-requests:
+    get:
+      operationId: listTaskDeletionRequests
+      tags: [task-deletion-requests]
+      summary: List task deletion requests (HR sees all, requesters see their own)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [pending, approved, rejected]
+      responses:
+        "200":
+          description: Deletion requests
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TaskDeletionRequest"
+
+  /task-deletion-requests/pending-count:
+    get:
+      operationId: getPendingDeletionRequestCount
+      tags: [task-deletion-requests]
+      summary: Count of pending deletion requests (HR)
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Pending count
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PendingCount"
+
+  /task-deletion-requests/{id}/approve:
+    post:
+      operationId: approveTaskDeletionRequest
+      tags: [task-deletion-requests]
+      summary: Approve a deletion request (HR) — removes the task
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReviewDeletionRequest"
+      responses:
+        "200":
+          description: Request approved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaskDeletionRequest"
+
+  /task-deletion-requests/{id}/reject:
+    post:
+      operationId: rejectTaskDeletionRequest
+      tags: [task-deletion-requests]
+      summary: Reject a deletion request (HR) — task is left unchanged
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReviewDeletionRequest"
+      responses:
+        "200":
+          description: Request rejected
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaskDeletionRequest"
+
+  /reports/excel:
+    get:
+      operationId: exportAllExcel
+      tags: [reports]
+      summary: Export all employees Excel report
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Excel file
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+
+  /reports/excel/{employeeId}:
+    get:
+      operationId: exportEmployeeExcel
+      tags: [reports]
+      summary: Export individual evaluation report (Excel). Accessible to hr_admin, the employee's supervisor, and the employee themselves.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: employeeId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Excel file
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+
+  /settings:
+    get:
+      operationId: getSettings
+      tags: [settings]
+      summary: Get all settings
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: string
+    put:
+      operationId: updateSettings
+      tags: [settings]
+      summary: Update settings
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties:
+                type: string
+      responses:
+        "200":
+          description: Settings updated
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: string
+
+  /dashboard/stats:
+    get:
+      operationId: getDashboardStats
+      tags: [employees]
+      summary: Get dashboard statistics
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Dashboard stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardStats"
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    LoginRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+      required:
+        - email
+        - password
+
+    LoginResponse:
+      type: object
+      properties:
+        token:
+          type: string
+        user:
+          $ref: "#/components/schemas/User"
+      required:
+        - token
+        - user
+
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+          enum: [hr_admin, supervisor, trainer, employee]
+        isDirector:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - email
+        - role
+        - isDirector
+
+    CreateUserRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+        role:
+          type: string
+          enum: [hr_admin, supervisor, trainer, employee]
+        isDirector:
+          type: boolean
+      required:
+        - name
+        - email
+        - password
+        - role
+
+    UpdateUserRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        password:
+          type: string
+        role:
+          type: string
+          enum: [hr_admin, supervisor, trainer, employee]
+        isDirector:
+          type: boolean
+
+    Employee:
+      type: object
+      properties:
+        id:
+          type: string
+        empNumber:
+          type: string
+        empName:
+          type: string
+        position:
+          type: string
+        department:
+          type: string
+        supervisorId:
+          type: string
+          nullable: true
+        supervisorName:
+          type: string
+          nullable: true
+        probationStartDate:
+          type: string
+          format: date
+        status:
+          type: string
+          enum: [active, confirmed, extended, terminated]
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - empNumber
+        - empName
+        - position
+        - department
+        - probationStartDate
+        - status
+
+    EmployeeDetail:
+      allOf:
+        - $ref: "#/components/schemas/Employee"
+        - type: object
+          properties:
+            monthlyTasks:
+              type: array
+              items:
+                $ref: "#/components/schemas/MonthlyTaskGroup"
+
+    EmployeeAuditEntry:
+      type: object
+      properties:
+        id:
+          type: string
+        field:
+          type: string
+          description: Human-readable label of the changed field
+        oldValue:
+          type: string
+          nullable: true
+        newValue:
+          type: string
+          nullable: true
+        changedByName:
+          type: string
+          nullable: true
+        changedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - field
+        - changedAt
+
+    CreateEmployeeRequest:
+      type: object
+      properties:
+        empNumber:
+          type: string
+        empName:
+          type: string
+        position:
+          type: string
+        department:
+          type: string
+        supervisorId:
+          type: string
+        probationStartDate:
+          type: string
+          format: date
+        status:
+          type: string
+          enum: [active, confirmed, extended, terminated]
+      required:
+        - empNumber
+        - empName
+        - position
+        - department
+        - probationStartDate
+
+    UpdateEmployeeRequest:
+      type: object
+      properties:
+        empNumber:
+          type: string
+        empName:
+          type: string
+        position:
+          type: string
+        department:
+          type: string
+        supervisorId:
+          type: string
+        probationStartDate:
+          type: string
+          format: date
+        status:
+          type: string
+          enum: [active, confirmed, extended, terminated]
+
+    Task:
+      type: object
+      properties:
+        id:
+          type: string
+        employeeId:
+          type: string
+        monthNumber:
+          type: integer
+          minimum: 1
+          maximum: 6
+        taskName:
+          type: string
+        description:
+          type: string
+          nullable: true
+        evaluationTechniques:
+          type: array
+          items:
+            type: string
+          nullable: true
+        trainingTechniques:
+          type: array
+          items:
+            type: string
+          nullable: true
+        dueDate:
+          type: string
+          format: date
+        marks:
+          type: integer
+          minimum: 0
+          maximum: 100
+          nullable: true
+        status:
+          type: string
+          enum: [pending, submitted, overdue]
+        assigneeRole:
+          type: string
+          enum: [supervisor, trainer]
+        assigneeUserId:
+          type: string
+          nullable: true
+        assigneeName:
+          type: string
+          nullable: true
+        resourcePersonId:
+          type: string
+          nullable: true
+        resourcePersonName:
+          type: string
+          nullable: true
+        isScored:
+          type: boolean
+        completed:
+          type: boolean
+          nullable: true
+        submittedAt:
+          type: string
+          format: date-time
+          nullable: true
+        markedBy:
+          type: string
+          nullable: true
+        markedByName:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - employeeId
+        - monthNumber
+        - taskName
+        - dueDate
+        - status
+        - assigneeRole
+        - isScored
+
+    MonthlyTaskGroup:
+      type: object
+      properties:
+        monthNumber:
+          type: integer
+        tasks:
+          type: array
+          items:
+            $ref: "#/components/schemas/Task"
+      required:
+        - monthNumber
+        - tasks
+
+    TaskDeletionRequest:
+      type: object
+      properties:
+        id:
+          type: string
+        taskId:
+          type: string
+          nullable: true
+        employeeId:
+          type: string
+          nullable: true
+        employeeName:
+          type: string
+          nullable: true
+        taskName:
+          type: string
+        monthNumber:
+          type: integer
+          minimum: 1
+          maximum: 6
+        reason:
+          type: string
+        status:
+          type: string
+          enum: [pending, approved, rejected]
+        requestedBy:
+          type: string
+          nullable: true
+        requestedByName:
+          type: string
+          nullable: true
+        requestedAt:
+          type: string
+          format: date-time
+        reviewedBy:
+          type: string
+          nullable: true
+        reviewedByName:
+          type: string
+          nullable: true
+        reviewedAt:
+          type: string
+          format: date-time
+          nullable: true
+        reviewNote:
+          type: string
+          nullable: true
+      required:
+        - id
+        - taskName
+        - monthNumber
+        - reason
+        - status
+        - requestedAt
+
+    CreateTaskDeletionRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+      required:
+        - reason
+
+    ReviewDeletionRequest:
+      type: object
+      properties:
+        reviewNote:
+          type: string
+          nullable: true
+
+    PendingCount:
+      type: object
+      properties:
+        count:
+          type: integer
+      required:
+        - count
+
+    CreateTaskRequest:
+      type: object
+      properties:
+        monthNumber:
+          type: integer
+          minimum: 1
+          maximum: 6
+        taskName:
+          type: string
+        description:
+          type: string
+        evaluationTechniques:
+          type: array
+          items:
+            type: string
+          nullable: true
+        trainingTechniques:
+          type: array
+          items:
+            type: string
+          nullable: true
+        dueDate:
+          type: string
+          format: date
+        assigneeRole:
+          type: string
+          enum: [supervisor, trainer]
+        assigneeUserId:
+          type: string
+          nullable: true
+        resourcePersonId:
+          type: string
+          nullable: true
+        isScored:
+          type: boolean
+      required:
+        - monthNumber
+        - taskName
+        - dueDate
+
+    UpdateTaskRequest:
+      type: object
+      properties:
+        taskName:
+          type: string
+        description:
+          type: string
+        evaluationTechniques:
+          type: array
+          items:
+            type: string
+          nullable: true
+        trainingTechniques:
+          type: array
+          items:
+            type: string
+          nullable: true
+        dueDate:
+          type: string
+          format: date
+        marks:
+          type: integer
+          minimum: 0
+          maximum: 100
+        monthNumber:
+          type: integer
+          minimum: 1
+          maximum: 6
+        assigneeRole:
+          type: string
+          enum: [supervisor, trainer]
+        assigneeUserId:
+          type: string
+          nullable: true
+        resourcePersonId:
+          type: string
+          nullable: true
+        isScored:
+          type: boolean
+        completed:
+          type: boolean
+          nullable: true
+
+    DashboardStats:
+      type: object
+      properties:
+        totalEmployees:
+          type: integer
+        activeEmployees:
+          type: integer
+        confirmedEmployees:
+          type: integer
+        extendedEmployees:
+          type: integer
+        terminatedEmployees:
+          type: integer
+        overdueTasksCount:
+          type: integer
+        dueSoonCount:
+          type: integer
+      required:
+        - totalEmployees
+        - activeEmployees
+        - confirmedEmployees
+        - extendedEmployees
+        - terminatedEmployees
+        - overdueTasksCount
+        - dueSoonCount

@@ -1,0 +1,17 @@
+packages:
+  "framer-motion": "For page transitions and smooth layout animations"
+  "date-fns": "For formatting dates cleanly"
+  "react-hook-form": "For robust form handling"
+  "@hookform/resolvers": "For zod validation with forms"
+  "clsx": "Class merging"
+  "tailwind-merge": "Class merging"
+  "lucide-react": "Icons"
+
+images:
+  - path: "artifacts/probation-tracker/public/images/login-bg.png"
+    description: "A clean, minimal, abstract corporate background in deep blue and slate colors, suitable for an enterprise human resources software login page. Soft lighting, professional geometric shapes, and a premium aesthetic."
+    aspect_ratio: "16:9"
+
+notes:
+  - Assumes JWT is stored in localStorage as 'token'
+  - Intercepts global fetch to attach Authorization header

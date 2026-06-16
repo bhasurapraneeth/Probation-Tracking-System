@@ -1,0 +1,20 @@
+CREATE TABLE `task_deletion_requests` (
+	`id` text PRIMARY KEY NOT NULL,
+	`task_id` text,
+	`employee_id` text,
+	`employee_name` text,
+	`task_name` text NOT NULL,
+	`month_number` integer NOT NULL,
+	`reason` text NOT NULL,
+	`status` text DEFAULT 'pending' NOT NULL,
+	`requested_by` text,
+	`requested_by_name` text,
+	`requested_at` integer NOT NULL,
+	`reviewed_by` text,
+	`reviewed_by_name` text,
+	`reviewed_at` integer,
+	`review_note` text,
+	FOREIGN KEY (`task_id`) REFERENCES `monthly_tasks`(`id`) ON UPDATE no action ON DELETE set null,
+	FOREIGN KEY (`requested_by`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE set null,
+	FOREIGN KEY (`reviewed_by`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE set null
+);
